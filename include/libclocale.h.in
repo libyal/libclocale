@@ -44,7 +44,8 @@ LIBCLOCALE_EXTERN \
 const char *libclocale_get_version(
              void );
 
-/* TODO: WARNING this function is likely to change */
+/* TODO: WARNING this function is likely to change
+ */
 /* Initializes the locale values
  * Returns 1 if successful or -1 on error
  */

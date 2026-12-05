@@ -21,8 +21,8 @@
 
 #include <common.h>
 #include <narrow_string.h>
-#include <wide_string.h>
 #include <types.h>
+#include <wide_string.h>
 
 #include "libclocale_codepage.h"
 #include "libclocale_definitions.h"
@@ -101,6 +101,7 @@ int libclocale_codepage_set(
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1252 )
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1253 )
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1254 )
+	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1255 )
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1256 )
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1257 )
 	 && ( codepage != LIBCLOCALE_CODEPAGE_WINDOWS_1258 )

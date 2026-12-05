@@ -16,9 +16,9 @@ DPKG_FILES = \
 	dpkg/compat \
 	dpkg/control \
 	dpkg/copyright \
-	dpkg/rules \
 	dpkg/libclocale-dev.install \
 	dpkg/libclocale.install \
+	dpkg/rules \
 	dpkg/source/format
 
 GETTEXT_FILES = \
@@ -39,14 +39,14 @@ EXTRA_DIST = \
 	$(SPEC_FILES)
 
 DISTCLEANFILES = \
-	Makefile \
-	config.status \
 	config.cache \
 	config.log \
+	config.status \
 	libclocale.pc \
 	libclocale.spec \
-	Makefile.in \
-	po/Makevars
+	po/Makevars \
+	Makefile \
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

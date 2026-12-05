@@ -34,7 +34,7 @@ extern "C" {
 
 #if defined( WINAPI ) && ( WINVER < 0x0500 )
 
-int libclocale_GetLocaleInfo(
+int libclocale_GetLocaleInfoA(
      LCID locale_identifier,
      LCTYPE locale_type,
      LPSTR buffer,

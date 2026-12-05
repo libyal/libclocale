@@ -23,8 +23,14 @@
 #include <file_stream.h>
 #include <types.h>
 
-#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
-#include <stdlib.h>
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#define __USE_GNU
+#include <dlfcn.h>
+#undef __USE_GNU
+#endif
+
+#if defined( HAVE_LANGINFO_H )
+#include <langinfo.h>
 #endif
 
 #if defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520
@@ -33,18 +39,8 @@
 #include <locale.h>
 #endif
 
-#if defined( HAVE_LANGINFO_H )
-#include <langinfo.h>
-#endif
-
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
-#define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
-#endif
-
-#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ )
-#define HAVE_CLOCALE_TEST_FUNCTION_HOOK	1
+#if defined( HAVE_STDLIB_H ) || defined( WINAPI )
+#include <stdlib.h>
 #endif
 
 #include "clocale_test_libcerror.h"
@@ -54,28 +50,41 @@
 
 #include "../libclocale/libclocale_locale.h"
 
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( LIBCLOCALE_DLL_IMPORT )
+#define HAVE_CLOCALE_TEST_FUNCTION_HOOK	1
+#endif
+
 #if defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK )
 
 #if defined( HAVE_GETENV ) || defined( WINAPI )
 static char *(*clocale_test_real_getenv)(const char *)         = NULL;
+static char *clocale_test_getenv_return_value                  = NULL;
 
 int clocale_test_getenv_attempts_before_fail                   = -1;
+int clocale_test_getenv_use_return_value                       = 0;
 #endif
 
 static struct lconv *(*clocale_test_real_localeconv)(void)     = NULL;
+static struct lconv *clocale_test_localeconv_return_value      = NULL;
+static struct lconv clocale_test_locale_data;
 
 int clocale_test_localeconv_attempts_before_fail               = -1;
+int clocale_test_localeconv_use_return_value                   = 0;
 
 #if defined( HAVE_LANGINFO_CODESET )
 static char *(*clocale_test_real_nl_langinfo)(nl_item)         = NULL;
+static char *clocale_test_nl_langinfo_return_value             = NULL;
 
 int clocale_test_nl_langinfo_attempts_before_fail              = -1;
+int clocale_test_nl_langinfo_use_return_value                  = 0;
 #endif
 
 #if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
 static char *(*clocale_test_real_setlocale)(int, const char *) = NULL;
+static char *clocale_test_setlocale_return_value               = NULL;
 
 int clocale_test_setlocale_attempts_before_fail                = -1;
+int clocale_test_setlocale_use_return_value                    = 0;
 #endif
 
 #endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) */
@@ -97,6 +106,10 @@ char *getenv(
 		clocale_test_real_getenv = dlsym(
 		                            RTLD_NEXT,
 		                            "getenv" );
+	}
+	if( clocale_test_getenv_use_return_value != 0 )
+	{
+		return( clocale_test_getenv_return_value );
 	}
 	if( clocale_test_getenv_attempts_before_fail == 0 )
 	{
@@ -130,6 +143,10 @@ struct lconv *localeconv(
 		                                RTLD_NEXT,
 		                                "localeconv" );
 	}
+	if( clocale_test_localeconv_use_return_value != 0 )
+	{
+		return( clocale_test_localeconv_return_value );
+	}
 	if( clocale_test_localeconv_attempts_before_fail == 0 )
 	{
 		clocale_test_localeconv_attempts_before_fail = -1;
@@ -160,6 +177,10 @@ char *nl_langinfo(
 		clocale_test_real_nl_langinfo = dlsym(
 		                                 RTLD_NEXT,
 		                                 "nl_langinfo" );
+	}
+	if( clocale_test_nl_langinfo_use_return_value != 0 )
+	{
+		return( clocale_test_nl_langinfo_return_value );
 	}
 	if( clocale_test_nl_langinfo_attempts_before_fail == 0 )
 	{
@@ -195,6 +216,10 @@ char *setlocale(
 		clocale_test_real_setlocale = dlsym(
 		                               RTLD_NEXT,
 		                               "setlocale" );
+	}
+	if( clocale_test_setlocale_use_return_value != 0 )
+	{
+		return( clocale_test_setlocale_return_value );
 	}
 	if( clocale_test_setlocale_attempts_before_fail == 0 )
 	{
@@ -250,7 +275,7 @@ on_error:
 	return( 0 );
 }
 
-#endif /* defined( __GNUC__ ) && !defined( LIBCLOCALE_DLL_IMPORT ) && defined( WINAPI ) && ( WINVER <= 0x0500 ) */
+#endif /* defined( __GNUC__ ) && !defined( LIBCLOCALE_DLL_IMPORT ) && defined( WINAPI ) && ( WINVER < 0x0500 ) */
 
 #if defined( __GNUC__ ) && !defined( LIBCLOCALE_DLL_IMPORT )
 
@@ -586,6 +611,86 @@ int clocale_test_locale_get_codepage_from_charset(
 	 "error",
 	 error );
 
+	result = libclocale_locale_get_codepage_from_charset(
+	          &codepage,
+	          "UTF-9",
+	          5,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libclocale_locale_get_codepage_from_charset(
+	          &codepage,
+	          "",
+	          0,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libclocale_locale_get_codepage_from_charset(
+	          &codepage,
+	          "abc",
+	          3,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libclocale_locale_get_codepage_from_charset(
+	          &codepage,
+	          "1259",
+	          4,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = libclocale_locale_get_codepage_from_charset(
@@ -784,6 +889,216 @@ int clocale_test_locale_get_codepage(
 
 #endif /* defined( HAVE_GETENV ) || defined( WINAPI ) */
 
+	/* Test libclocale_locale_get_codepage with empty nl_langinfo, C.UTF-8 setlocale, and NULL getenv
+	 */
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_return_value     = "";
+	clocale_test_nl_langinfo_use_return_value = 1;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_return_value       = "C.UTF-8";
+	clocale_test_setlocale_use_return_value   = 1;
+#endif
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+	clocale_test_getenv_return_value          = NULL;
+	clocale_test_getenv_use_return_value      = 1;
+#endif
+
+	result = libclocale_locale_get_codepage(
+	          &codepage,
+	          &error );
+
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+#endif
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+	clocale_test_getenv_use_return_value      = 0;
+	clocale_test_getenv_return_value          = NULL;
+#endif
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libclocale_locale_get_codepage with empty strings from setlocale and getenv
+	 */
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_return_value     = NULL;
+	clocale_test_nl_langinfo_use_return_value = 1;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_return_value       = "";
+	clocale_test_setlocale_use_return_value   = 1;
+#endif
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+	clocale_test_getenv_return_value          = "";
+	clocale_test_getenv_use_return_value      = 1;
+#endif
+
+	result = libclocale_locale_get_codepage(
+	          &codepage,
+	          &error );
+
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+#endif
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+	clocale_test_getenv_use_return_value      = 0;
+	clocale_test_getenv_return_value          = NULL;
+#endif
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+
+	/* Test libclocale_locale_get_codepage with "C" locale (no dot separator)
+	 */
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_return_value     = NULL;
+	clocale_test_nl_langinfo_use_return_value = 1;
+#endif
+	clocale_test_setlocale_return_value       = "C";
+	clocale_test_setlocale_use_return_value   = 1;
+
+	result = libclocale_locale_get_codepage(
+	          &codepage,
+	          &error );
+
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_ASCII );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libclocale_locale_get_codepage with "en_US.1252" locale from setlocale
+	 */
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_return_value     = NULL;
+	clocale_test_nl_langinfo_use_return_value = 1;
+#endif
+	clocale_test_setlocale_return_value       = "en_US.1252";
+	clocale_test_setlocale_use_return_value   = 1;
+
+	result = libclocale_locale_get_codepage(
+	          &codepage,
+	          &error );
+
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 LIBCLOCALE_CODEPAGE_WINDOWS_1252 );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 ) */
+
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+
+	/* Test libclocale_locale_get_codepage with "en_US.UTF-8" locale from getenv
+	 */
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_return_value     = NULL;
+	clocale_test_nl_langinfo_use_return_value = 1;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_return_value       = NULL;
+	clocale_test_setlocale_use_return_value   = 1;
+#endif
+	clocale_test_getenv_return_value          = "en_US.UTF-8";
+	clocale_test_getenv_use_return_value      = 1;
+
+	result = libclocale_locale_get_codepage(
+	          &codepage,
+	          &error );
+
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+#endif
+	clocale_test_getenv_use_return_value      = 0;
+	clocale_test_getenv_return_value          = NULL;
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 0 );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_GETENV ) || defined( WINAPI ) */
+
 #endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) */
 
 	/* Test error cases
@@ -807,6 +1122,21 @@ int clocale_test_locale_get_codepage(
 	return( 1 );
 
 on_error:
+#if defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK )
+#if defined( HAVE_LANGINFO_CODESET )
+	clocale_test_nl_langinfo_use_return_value = 0;
+	clocale_test_nl_langinfo_return_value     = NULL;
+#endif
+#if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
+	clocale_test_setlocale_use_return_value   = 0;
+	clocale_test_setlocale_return_value       = NULL;
+#endif
+#if defined( HAVE_GETENV ) || defined( WINAPI )
+	clocale_test_getenv_use_return_value      = 0;
+	clocale_test_getenv_return_value          = NULL;
+#endif
+#endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) */
+
 	if( error != NULL )
 	{
 		libcerror_error_free(
@@ -886,11 +1216,67 @@ int clocale_test_locale_get_decimal_point(
 		libcerror_error_free(
 		 &error );
 	}
+	/* Test libclocale_locale_get_decimal_point with localeconv returning NULL decimal_point
+	 */
+	clocale_test_locale_data.decimal_point      = NULL;
+	clocale_test_localeconv_return_value        = &clocale_test_locale_data;
+	clocale_test_localeconv_use_return_value    = 1;
+
+	result = libclocale_locale_get_decimal_point(
+	          &decimal_point,
+	          &error );
+
+	clocale_test_localeconv_use_return_value    = 0;
+	clocale_test_localeconv_return_value        = NULL;
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CLOCALE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libclocale_locale_get_decimal_point with localeconv returning "."
+	 */
+	clocale_test_locale_data.decimal_point      = ".";
+	clocale_test_localeconv_return_value        = &clocale_test_locale_data;
+	clocale_test_localeconv_use_return_value    = 1;
+
+	result = libclocale_locale_get_decimal_point(
+	          &decimal_point,
+	          &error );
+
+	clocale_test_localeconv_use_return_value    = 0;
+	clocale_test_localeconv_return_value        = NULL;
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "decimal_point",
+	 decimal_point,
+	 (int) '.' );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 #endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) */
 
 	return( 1 );
 
 on_error:
+#if defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK )
+	clocale_test_localeconv_use_return_value = 0;
+	clocale_test_localeconv_return_value     = NULL;
+#endif
 	if( error != NULL )
 	{
 		libcerror_error_free(
@@ -943,5 +1329,3 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 }
-
-

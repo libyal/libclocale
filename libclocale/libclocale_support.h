@@ -25,8 +25,6 @@
 #include <common.h>
 #include <types.h>
 
-#include <stdio.h>
-
 #include "libclocale_extern.h"
 #include "libclocale_libcerror.h"
 

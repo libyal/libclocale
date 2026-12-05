@@ -1,6 +1,6 @@
 dnl Functions for testing
 dnl
-dnl Version: 20260703
+dnl Version: 20261129
 
 dnl Function to check if pthread_rwlock_unlock can be hooked for testing
 AC_DEFUN([AX_TESTS_CHECK_CAN_HOOK_PTHREAD_RWLOCK_UNLOCK],
@@ -91,7 +91,7 @@ AC_DEFUN([AX_TESTS_CHECK_HAVE_MANPAGE_LINTER],
       [LC_ALL="en_US.UTF-8" MANROFFSEQ="" MANWIDTH="80" "$MAN" --warnings -E UTF-8 -l -Tutf8 -Z conftest.1 >/dev/null 2>conftest.err
       AS_IF(
         [test $? -eq 0 && ! test -s conftest.err],
-	[ac_cv_have_manpage_linter="man-db"])
+        [ac_cv_have_manpage_linter="man-db"])
       ])
 
     AS_IF(
@@ -100,7 +100,7 @@ AC_DEFUN([AX_TESTS_CHECK_HAVE_MANPAGE_LINTER],
 
       AS_IF(
         [test $? -eq 0 && ! test -s conftest.err],
-	[ac_cv_have_manpage_linter="mandoc"])
+        [ac_cv_have_manpage_linter="mandoc"])
       ])
 
     rm -f conftest.1 conftest.err
@@ -123,10 +123,10 @@ AC_DEFUN([AX_TESTS_CHECK_LIBASAN],
   AC_RUN_IFELSE(
     [AC_LANG_PROGRAM(
       [[#include <stdlib.h>]],
-      [[char *array = (char *) malloc(10 * sizeof(char));
-if (array == NULL) { return 0; }
-array[10] = 42;
-free(array);]] )],
+      [[char *array = (char *) malloc( 10 * sizeof( char ) );
+if( array == NULL ) { return( 0 ); }
+array[ 10 ] = 42;
+free( array );]] )],
       [ac_cv_have_asan=no],
       [ac_cv_have_asan=yes],
       [ac_cv_have_asan=undetermined])
@@ -156,12 +156,13 @@ AC_DEFUN([AX_TESTS_CHECK_LIBUBSAN],
 
   AC_LINK_IFELSE(
     [AC_LANG_PROGRAM(
-      [[#include <stdio.h>]]
+      [[#include <stdio.h>]],
       [[int shift = 1;
 int negative = -5;
-int result = (negative << shift);]] )],
-    [ac_cv_have_ubsan=no],
-    [ac_cv_have_ubsan=yes])
+int result = ( negative << shift );
+return( result == 0 ? 0 : 1 );]] )],
+    [ac_cv_have_ubsan=yes],
+    [ac_cv_have_ubsan=no])
 
   AC_LANG_POP(C)
 
@@ -169,7 +170,7 @@ int result = (negative << shift);]] )],
   LDFLAGS="$BACKUP_LDFLAGS"
 
   AC_MSG_RESULT(
-    [$ac_cv_have_asan])
+    [$ac_cv_have_ubsan])
   ])
 
 dnl Function to detect whether asan support should be enabled
@@ -230,7 +231,7 @@ AC_DEFUN([AX_TESTS_CHECK_ENABLE_CODE_COVERAGE],
 
   AS_IF(
     [test "x$ac_cv_enable_code_coverage" != xno],
-    [AX_COMMON_CHECK_COMPILER_FLAG(-fno-builtin-memcpy)
+    [AX_COMMON_CHECK_COMPILER_FLAG([-fno-builtin-memcpy])
 
     AS_IF(
       [test "x$ac_cv_with_fno_builtin_memcpy" != xno],
@@ -255,8 +256,8 @@ AC_DEFUN([AX_TESTS_CHECK_LOCAL],
   AC_CHECK_FUNCS([getopt mkstemp setenv tmpfile tzset unlink])
 
   AC_CHECK_LIB(
-    dl,
-    dlsym)
+    [dl],
+    [dlsym])
 
   AS_IF(
     [test "x$lt_cv_prog_gnu_ld" = xyes && test "x$ac_cv_lib_dl_dlsym" = xyes],
@@ -280,9 +281,9 @@ AC_DEFUN([AX_TESTS_CHECK_LOCAL],
   AC_PROG_SED
 
   dnl Note cannot use GZIP given it has a special purpose within gzip
-  AC_PATH_PROG(GZIP_COMMAND, [gzip])
+  AC_PATH_PROG([GZIP_COMMAND], [gzip])
   AC_PATH_PROGS([MD5SUM], [md5sum md5])
-  AC_PATH_PROG(ZCAT, [zcat])
+  AC_PATH_PROG([ZCAT], [zcat])
 
   AC_SUBST(
     [TESTS_MANPAGE_LINTER],
@@ -310,7 +311,7 @@ AC_DEFUN([AX_TESTS_CHECK_LOCAL],
 dnl Function to detect if OSS-Fuzz build environment is available
 AC_DEFUN([AX_TESTS_CHECK_OSSFUZZ],
   [AM_CONDITIONAL(
-    HAVE_LIB_FUZZING_ENGINE,
+    [HAVE_LIB_FUZZING_ENGINE],
     [test "x${LIB_FUZZING_ENGINE}" != x])
   AC_SUBST(
     [LIB_FUZZING_ENGINE],

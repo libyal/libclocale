@@ -23,28 +23,26 @@
 #define _LIBCLOCALE_WIDE_STRING_H
 
 #include <common.h>
-#include <wide_string.h>
 #include <types.h>
+#include <wide_string.h>
 
 #if defined( __cplusplus )
 extern "C" {
 #endif
 
 #if !defined( wide_string_compare_no_case )
-
 #define wide_string_compare_no_case( string1, string2, size ) \
 	libclocale_wide_string_compare_no_case( string1, string2, size )
+#endif
 
-#endif /* !defined( wide_string_compare_no_case ) */
-
-#if defined( TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI )
+#if defined( HAVE_TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI )
 
 int libclocale_wide_string_compare_no_case(
      const wchar_t *string1,
      const wchar_t *string2,
      size_t comparision_length );
 
-#endif /* defined( TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI ) */
+#endif /* defined( HAVE_TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI ) */
 
 #if defined( __cplusplus )
 }

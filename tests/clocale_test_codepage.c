@@ -32,7 +32,63 @@
 #include "clocale_test_macros.h"
 #include "clocale_test_unused.h"
 
+#include <libclocale/definitions.h>
+
 #include "../libclocale/libclocale_codepage.h"
+
+typedef struct clocale_test_codepage_string_test clocale_test_codepage_string_test_t;
+
+struct clocale_test_codepage_string_test
+{
+	/* The string
+	 */
+	const char *string;
+
+	/* The string length
+	 */
+	size_t string_length;
+
+	/* The feature flags
+	 */
+	uint32_t feature_flags;
+
+	/* The expected result
+	 */
+	int expected_result;
+
+	/* The expected codepage
+	 */
+	int expected_codepage;
+};
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+typedef struct clocale_test_codepage_wide_string_test clocale_test_codepage_wide_string_test_t;
+
+struct clocale_test_codepage_wide_string_test
+{
+	/* The string
+	 */
+	const wchar_t *string;
+
+	/* The string length
+	 */
+	size_t string_length;
+
+	/* The feature flags
+	 */
+	uint32_t feature_flags;
+
+	/* The expected result
+	 */
+	int expected_result;
+
+	/* The expected codepage
+	 */
+	int expected_codepage;
+};
+
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
 
 /* Tests the libclocale_codepage_get function
  * Returns 1 if successful or 0 if not
@@ -94,13 +150,100 @@ on_error:
 int clocale_test_codepage_set(
      void )
 {
+	int supported_codepages[ 33 ] = {
+		0,
+		LIBCLOCALE_CODEPAGE_ASCII,
+		LIBCLOCALE_CODEPAGE_ISO_8859_1,
+		LIBCLOCALE_CODEPAGE_ISO_8859_2,
+		LIBCLOCALE_CODEPAGE_ISO_8859_3,
+		LIBCLOCALE_CODEPAGE_ISO_8859_4,
+		LIBCLOCALE_CODEPAGE_ISO_8859_5,
+		LIBCLOCALE_CODEPAGE_ISO_8859_6,
+		LIBCLOCALE_CODEPAGE_ISO_8859_7,
+		LIBCLOCALE_CODEPAGE_ISO_8859_8,
+		LIBCLOCALE_CODEPAGE_ISO_8859_9,
+		LIBCLOCALE_CODEPAGE_ISO_8859_10,
+		LIBCLOCALE_CODEPAGE_ISO_8859_11,
+		LIBCLOCALE_CODEPAGE_ISO_8859_13,
+		LIBCLOCALE_CODEPAGE_ISO_8859_14,
+		LIBCLOCALE_CODEPAGE_ISO_8859_15,
+		LIBCLOCALE_CODEPAGE_ISO_8859_16,
+		LIBCLOCALE_CODEPAGE_KOI8_R,
+		LIBCLOCALE_CODEPAGE_KOI8_U,
+		LIBCLOCALE_CODEPAGE_WINDOWS_874,
+		LIBCLOCALE_CODEPAGE_WINDOWS_932,
+		LIBCLOCALE_CODEPAGE_WINDOWS_936,
+		LIBCLOCALE_CODEPAGE_WINDOWS_949,
+		LIBCLOCALE_CODEPAGE_WINDOWS_950,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1250,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1251,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1252,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1253,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1254,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1255,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1256,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1257,
+		LIBCLOCALE_CODEPAGE_WINDOWS_1258
+	};
+
 	libcerror_error_t *error = NULL;
+	int codepage             = 0;
+	int codepage_index       = 0;
+	int original_codepage    = 0;
 	int result               = 0;
 
 	/* Test regular cases
 	 */
+	result = libclocale_codepage_get(
+	          &original_codepage,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( codepage_index = 0;
+	     codepage_index < 33;
+	     codepage_index++ )
+	{
+		result = libclocale_codepage_set(
+		          supported_codepages[ codepage_index ],
+		          &error );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CLOCALE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libclocale_codepage_get(
+		          &codepage,
+		          &error );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "codepage",
+		 codepage,
+		 supported_codepages[ codepage_index ] );
+
+		CLOCALE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	result = libclocale_codepage_set(
-	          LIBCLOCALE_CODEPAGE_ASCII,
+	          original_codepage,
 	          &error );
 
 	CLOCALE_TEST_ASSERT_EQUAL_INT(
@@ -147,9 +290,63 @@ on_error:
 int clocale_test_codepage_copy_from_string(
      void )
 {
+	clocale_test_codepage_string_test_t additional_tests[ 50 ] = {
+		{ "ASCII", 5, 0, 1, LIBCLOCALE_CODEPAGE_ASCII },
+		{ "ascij", 5, 0, 0, -1 },
+		{ "iso8859_1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ "iso-8859_1", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ "iso_8859-1", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ "iso8859-1", 9, 0, 0, -1 },
+		{ "iso", 3, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "xxxxxxxx", 8, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso7859-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8759-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8849-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8858-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso-8859", 8, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8859x1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8859-20", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "iso8859-100", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ "koi8r", 5, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_R },
+		{ "koi8-R", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_R },
+		{ "koi8-u", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_U },
+		{ "koi8_U", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_U },
+		{ "koi", 3, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ "xxxx", 4, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ "koi8", 4, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ "koi8-ru", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ "windows_874", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_874 },
+		{ "windows_949_2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_949 },
+		{ "windows_1252", 12, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_1252 },
+		{ "a", 1, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "ab", 2, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "xxxxxxx", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-884", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-875", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-930", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-940", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-951", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-960", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "cp0250", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "cp1050", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "cp1200", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-849-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-939-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-948-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949x2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949-1000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949-2100", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949-2010", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949-2001", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "windows-949-20000", 17, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ "", 0, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859 | LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8 | LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 }
+	};
+
 	libcerror_error_t *error = NULL;
 	int codepage             = 0;
 	int result               = 0;
+	int test_index           = 0;
 
 	/* Test regular cases
 	 */
@@ -926,6 +1123,31 @@ int clocale_test_codepage_copy_from_string(
 	 "error",
 	 error );
 
+	for( test_index = 0;
+	     test_index < 50;
+	     test_index++ )
+	{
+		result = libclocale_codepage_copy_from_string(
+		          &codepage,
+		          additional_tests[ test_index ].string,
+		          additional_tests[ test_index ].string_length,
+		          additional_tests[ test_index ].feature_flags,
+		          &error );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 additional_tests[ test_index ].expected_result );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "codepage",
+		 codepage,
+		 additional_tests[ test_index ].expected_codepage );
+
+		CLOCALE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libclocale_codepage_copy_from_string(
@@ -1023,9 +1245,63 @@ on_error:
 int clocale_test_codepage_copy_from_string_wide(
      void )
 {
+	clocale_test_codepage_wide_string_test_t additional_tests[ 50 ] = {
+		{ L"ASCII", 5, 0, 1, LIBCLOCALE_CODEPAGE_ASCII },
+		{ L"ascij", 5, 0, 0, -1 },
+		{ L"iso8859_1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ L"iso-8859_1", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ L"iso_8859-1", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 1, LIBCLOCALE_CODEPAGE_ISO_8859_1 },
+		{ L"iso8859-1", 9, 0, 0, -1 },
+		{ L"iso", 3, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"xxxxxxxx", 8, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso7859-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8759-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8849-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8858-1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso-8859", 8, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8859x1", 9, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8859-20", 10, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"iso8859-100", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859, 0, -1 },
+		{ L"koi8r", 5, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_R },
+		{ L"koi8-R", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_R },
+		{ L"koi8-u", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_U },
+		{ L"koi8_U", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 1, LIBCLOCALE_CODEPAGE_KOI8_U },
+		{ L"koi", 3, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ L"xxxx", 4, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ L"koi8", 4, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ L"koi8-ru", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8, 0, -1 },
+		{ L"windows_874", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_874 },
+		{ L"windows_949_2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_949 },
+		{ L"windows_1252", 12, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 1, LIBCLOCALE_CODEPAGE_WINDOWS_1252 },
+		{ L"a", 1, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"ab", 2, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"xxxxxxx", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows", 7, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-884", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-875", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-930", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-940", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-951", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-960", 11, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"cp0250", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"cp1050", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"cp1200", 6, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-849-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-939-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-948-2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949x2000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949-1000", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949-2100", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949-2010", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949-2001", 16, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"windows-949-20000", 17, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 },
+		{ L"", 0, LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_ISO_8859 | LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_KOI8 | LIBCLOCALE_CODEPAGE_FEATURE_FLAG_HAVE_WINDOWS, 0, -1 }
+	};
+
 	libcerror_error_t *error = NULL;
 	int codepage             = 0;
 	int result               = 0;
+	int test_index           = 0;
 
 	/* Test regular cases
 	 */
@@ -1802,6 +2078,31 @@ int clocale_test_codepage_copy_from_string_wide(
 	 "error",
 	 error );
 
+	for( test_index = 0;
+	     test_index < 50;
+	     test_index++ )
+	{
+		result = libclocale_codepage_copy_from_string_wide(
+		          &codepage,
+		          additional_tests[ test_index ].string,
+		          additional_tests[ test_index ].string_length,
+		          additional_tests[ test_index ].feature_flags,
+		          &error );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 additional_tests[ test_index ].expected_result );
+
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "codepage",
+		 codepage,
+		 additional_tests[ test_index ].expected_codepage );
+
+		CLOCALE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
 	/* Test error cases
 	 */
 	result = libclocale_codepage_copy_from_string_wide(

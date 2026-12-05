@@ -23,22 +23,23 @@
 #include <narrow_string.h>
 #include <types.h>
 
+#if defined( HAVE_LANGINFO_H )
+#include <langinfo.h>
+#endif
+
 #if defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520
 #include <locale.h>
 #elif defined( HAVE_LOCALE_H )
 #include <locale.h>
 #endif
 
-#if defined( HAVE_LANGINFO_H )
-#include <langinfo.h>
-#endif
-
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
-#include "libclocale_definitions.h"
 #include "libclocale_codepage.h"
+#include "libclocale_definitions.h"
+#include "libclocale_libcerror.h"
 #include "libclocale_locale.h"
 
 #if defined( WINAPI ) && ( WINVER < 0x0500 )
@@ -64,16 +65,16 @@ int libclocale_GetLocaleInfoA(
 		return( 0 );
 	}
 	function = GetProcAddress(
-		    library_handle,
-		    (LPCSTR) "GetLocaleInfoA" );
+	            library_handle,
+	            (LPCSTR) "GetLocaleInfoA" );
 
 	if( function != NULL )
 	{
 		result = function(
-			  locale_identifier,
-			  locale_type,
-			  buffer,
-			  size );
+		          locale_identifier,
+		          locale_type,
+		          buffer,
+		          size );
 	}
 	/* This call should be after using the function
 	 * in most cases kernel32.dll will still be available after free
@@ -204,65 +205,65 @@ int libclocale_locale_get_codepage_from_charset(
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1250;
 			}
 			else if( narrow_string_compare(
-				  "1251",
-				  charset,
-				  4 ) == 0 )
+			          "1251",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1251;
 			}
 			else if( narrow_string_compare(
-				  "1252",
-				  charset,
-				  4 ) == 0 )
+			          "1252",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1252;
 			}
 			else if( narrow_string_compare(
-				  "1253",
-				  charset,
-				  4 ) == 0 )
+			          "1253",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1253;
 			}
 			else if( narrow_string_compare(
-				  "1254",
-				  charset,
-				  4 ) == 0 )
+			          "1254",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1254;
 			}
 			else if( narrow_string_compare(
-				  "1255",
-				  charset,
-				  4 ) == 0 )
+			          "1255",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1255;
 			}
 			else if( narrow_string_compare(
-				  "1256",
-				  charset,
-				  4 ) == 0 )
+			          "1256",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1256;
 			}
 			else if( narrow_string_compare(
-				  "1257",
-				  charset,
-				  4 ) == 0 )
+			          "1257",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1257;
 			}
 			else if( narrow_string_compare(
-				  "1258",
-				  charset,
-				  4 ) == 0 )
+			          "1258",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = LIBCLOCALE_CODEPAGE_WINDOWS_1258;
 			}
 			else if( narrow_string_compare_no_case(
-				  "utf8",
-				  charset,
-				  4 ) == 0 )
+			          "utf8",
+			          charset,
+			          4 ) == 0 )
 			{
 				*codepage = 0;
 			}
@@ -284,8 +285,8 @@ int libclocale_locale_get_codepage(
      int *codepage,
      libcerror_error_t **error )
 {
-	char *locale          = NULL;
 	char *charset         = NULL;
+	char *locale          = NULL;
 	static char *function = "libclocale_locale_get_codepage";
 	size_t charset_length = 0;
 	size_t locale_length  = 0;
@@ -315,8 +316,8 @@ int libclocale_locale_get_codepage(
 	{
 #if defined( HAVE_SETLOCALE ) || ( defined( __BORLANDC__ ) && __BORLANDC__ <= 0x0520 )
 		locale = setlocale(
-			  LC_CTYPE,
-			  "" );
+		          LC_CTYPE,
+		          "" );
 
 		/* Check if the locale returned is not "C"
 		 */
@@ -337,21 +338,22 @@ int libclocale_locale_get_codepage(
 		 || ( locale[ 0 ] == 0 ) )
 		{
 			locale = getenv(
-				  "LC_ALL" );
+			          "LC_ALL" );
 		}
 		if( ( locale == NULL )
 		 || ( locale[ 0 ] == 0 ) )
 		{
 			locale = getenv(
-				  "LC_TYPE" );
+			          "LC_TYPE" );
 		}
 		if( ( locale == NULL )
 		 || ( locale[ 0 ] == 0 ) )
 		{
 			locale = getenv(
-				  "LANG" );
+			          "LANG" );
 		}
-#endif
+#endif /* defined( HAVE_GETENV ) || defined( WINAPI ) */
+
 		if( ( locale == NULL )
 		 || ( locale[ 0 ] == 0 ) )
 		{
@@ -360,12 +362,12 @@ int libclocale_locale_get_codepage(
 			return( 1 );
 		}
 		locale_length = narrow_string_length(
-				 locale );
+		                 locale );
 
 		charset = narrow_string_search_character(
-			   locale,
-			   '.',
-			   locale_length + 1 );
+		           locale,
+		           '.',
+		           locale_length + 1 );
 
 		if( charset == NULL )
 		{
@@ -488,7 +490,8 @@ int libclocale_locale_get_decimal_point(
 		return( -1 );
 	}
 	*decimal_point = ( locale_data->decimal_point )[ 0 ];
-#endif
+#endif /* defined( WINAPI ) */
+
 	return( 1 );
 }
 

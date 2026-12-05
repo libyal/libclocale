@@ -24,9 +24,9 @@ libclocale_la_LIBADD = \
 libclocale_la_LDFLAGS = -no-undefined -version-info 1:0:0
 
 EXTRA_DIST = \
-	libclocale_definitions.h.in \
 	libclocale.rc \
-	libclocale.rc.in
+	libclocale.rc.in \
+	libclocale_definitions.h.in
 
 DISTCLEANFILES = \
 	libclocale_definitions.h \

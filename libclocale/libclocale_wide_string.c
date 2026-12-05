@@ -28,7 +28,7 @@
 
 #include "libclocale_wide_string.h"
 
-#if defined( TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI )
+#if defined( HAVE_TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI )
 
 /* Replacement for missing: wcsncasecmp
  * Compares no more than a specified number of wide characters of string1 and string2,
@@ -49,8 +49,10 @@ int libclocale_wide_string_compare_no_case(
 	}
 	while( comparision_length > 0 )
 	{
-		character1 = towlower( *string1 );
-		character2 = towlower( *string2 );
+		character1 = towlower(
+		              *string1 );
+		character2 = towlower(
+		              *string2 );
 
 		if( ( character1 == 0 )
 		 || ( character1 != character2 ) )
@@ -65,5 +67,5 @@ int libclocale_wide_string_compare_no_case(
 	return( 0 );
 }
 
-#endif /* defined( TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI ) */
+#endif /* defined( HAVE_TOWLOWER ) && !defined( HAVE_WCSNCASECMP ) && !defined( HAVE_WCSCASECMP ) && !defined( WINAPI ) */
 

@@ -24,6 +24,12 @@
 #include <narrow_string.h>
 #include <types.h>
 
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#define __USE_GNU
+#include <dlfcn.h>
+#undef __USE_GNU
+#endif
+
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
@@ -32,6 +38,86 @@
 #include "clocale_test_libclocale.h"
 #include "clocale_test_macros.h"
 #include "clocale_test_unused.h"
+
+#if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) && !defined( __clang__ ) && !defined( __CYGWIN__ ) && !defined( LIBCLOCALE_DLL_IMPORT )
+#define HAVE_CLOCALE_TEST_FUNCTION_HOOK	1
+#endif
+
+#if defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) && defined( HAVE_BINDTEXTDOMAIN ) && defined( HAVE_TEXTDOMAIN ) && defined( LOCALEDIR )
+
+#if defined( HAVE_LIBINTL_H ) && defined( ENABLE_NLS )
+#include <libintl.h>
+#endif
+
+static char *(*clocale_test_real_bindtextdomain)(const char *, const char *) = NULL;
+static char *(*clocale_test_real_textdomain)(const char *)                   = NULL;
+
+int clocale_test_bindtextdomain_attempts_before_fail                         = -1;
+int clocale_test_textdomain_attempts_before_fail                             = -1;
+
+/* Custom bindtextdomain for testing error cases
+ * Returns the directory name if successful or NULL otherwise
+ */
+char *bindtextdomain(
+       const char *domainname,
+       const char *dirname )
+{
+	char *result = NULL;
+
+	if( clocale_test_real_bindtextdomain == NULL )
+	{
+		clocale_test_real_bindtextdomain = dlsym(
+		                                    RTLD_NEXT,
+		                                    "bindtextdomain" );
+	}
+	if( clocale_test_bindtextdomain_attempts_before_fail == 0 )
+	{
+		clocale_test_bindtextdomain_attempts_before_fail = -1;
+
+		return( NULL );
+	}
+	else if( clocale_test_bindtextdomain_attempts_before_fail > 0 )
+	{
+		clocale_test_bindtextdomain_attempts_before_fail--;
+	}
+	result = clocale_test_real_bindtextdomain(
+	          domainname,
+	          dirname );
+
+	return( result );
+}
+
+/* Custom textdomain for testing error cases
+ * Returns the domain name if successful or NULL otherwise
+ */
+char *textdomain(
+       const char *domainname )
+{
+	char *result = NULL;
+
+	if( clocale_test_real_textdomain == NULL )
+	{
+		clocale_test_real_textdomain = dlsym(
+		                                RTLD_NEXT,
+		                                "textdomain" );
+	}
+	if( clocale_test_textdomain_attempts_before_fail == 0 )
+	{
+		clocale_test_textdomain_attempts_before_fail = -1;
+
+		return( NULL );
+	}
+	else if( clocale_test_textdomain_attempts_before_fail > 0 )
+	{
+		clocale_test_textdomain_attempts_before_fail--;
+	}
+	result = clocale_test_real_textdomain(
+	          domainname );
+
+	return( result );
+}
+
+#endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) && defined( HAVE_BINDTEXTDOMAIN ) && defined( HAVE_TEXTDOMAIN ) && defined( LOCALEDIR ) */
 
 /* Tests the libclocale_get_version function
  * Returns 1 if successful or 0 if not
@@ -69,6 +155,7 @@ int clocale_test_initialize(
      void )
 {
 	libcerror_error_t *error = NULL;
+	int codepage             = -1;
 	int result               = 0;
 
 	/* Test regular cases
@@ -81,6 +168,24 @@ int clocale_test_initialize(
 	 "result",
 	 result,
 	 1 );
+
+	CLOCALE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libclocale_codepage_get(
+	          &codepage,
+	          &error );
+
+	CLOCALE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CLOCALE_TEST_ASSERT_NOT_EQUAL_INT(
+	 "codepage",
+	 codepage,
+	 -1 );
 
 	CLOCALE_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -103,6 +208,62 @@ int clocale_test_initialize(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) && defined( HAVE_BINDTEXTDOMAIN ) && defined( HAVE_TEXTDOMAIN ) && defined( LOCALEDIR )
+
+	/* Test libclocale_initialize with bindtextdomain failing
+	 */
+	clocale_test_bindtextdomain_attempts_before_fail = 0;
+
+	result = libclocale_initialize(
+	          "test",
+	          &error );
+
+	if( clocale_test_bindtextdomain_attempts_before_fail != -1 )
+	{
+		clocale_test_bindtextdomain_attempts_before_fail = -1;
+	}
+	else
+	{
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CLOCALE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libclocale_initialize with textdomain failing
+	 */
+	clocale_test_textdomain_attempts_before_fail = 0;
+
+	result = libclocale_initialize(
+	          "test",
+	          &error );
+
+	if( clocale_test_textdomain_attempts_before_fail != -1 )
+	{
+		clocale_test_textdomain_attempts_before_fail = -1;
+	}
+	else
+	{
+		CLOCALE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CLOCALE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_CLOCALE_TEST_FUNCTION_HOOK ) && defined( HAVE_BINDTEXTDOMAIN ) && defined( HAVE_TEXTDOMAIN ) && defined( LOCALEDIR ) */
 
 	return( 1 );
 
