@@ -3,8 +3,8 @@ MSVSCPP_FILES = \
 	clocale_test_locale/clocale_test_locale.vcproj \
 	clocale_test_support/clocale_test_support.vcproj \
 	libcerror/libcerror.vcproj \
-	libclocale.sln \
-	libclocale/libclocale.vcproj
+	libclocale/libclocale.vcproj \
+	libclocale.sln
 
 EXTRA_DIST = \
 	$(MSVSCPP_FILES)

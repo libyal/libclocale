@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libclocale],
-  [20261202],
+  [20261225],
   [https://github.com/libyal/libclocale/issues])
 
 AC_CONFIG_SRCDIR(
